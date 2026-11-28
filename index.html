@@ -236,11 +236,11 @@ function prep(){OFFW.clear();
       t.cams=p.cams.map(k=>({k,d:km(t.la,t.lo,k[2],k[3])})).filter(o=>o.d<40).sort((a,b)=>a.d-b.d).slice(0,3).map(o=>o.k);
       const my=p.H.filter(h=>h.towns.includes(i)).map(h=>h.no);
       for(const r of p.rc){const same=my.includes(hwNo(r[0]));if(r[3]&&r[3].length?!r[3].some(q=>km(t.la,t.lo,q[0],q[1])<30):!(same&&(r[1]+" "+r[0]).toLowerCase().includes(t.n.toLowerCase())))continue;
-        if(/Ice|Slippery|Frost/.test(r[2])&&same){t.r.s=Math.max(t.r.s,85);t.r.why.unshift(xOff(tx("rOff",r[0],cpa(r[2])),r))}
+        if(/Ice|Slippery|Frost/.test(r[2])&&same){t.r.s=Math.max(t.r.s,85);t.r.why.unshift(xOff(oS(tx("rOff",r[0],cpa(r[2])),r),r))}
         else if(/Ice|Slippery|Frost/.test(r[2]))t.r.why.push(xOff(tx("rNearIce",r[0]),r));
         else if(/Snw|Drifting/.test(r[2])&&same){t.r.s=Math.min(100,t.r.s+15);t.r.why.push(xOff(`511: ${r[0]} — ${cpa(r[2])}`,r))}
         else if(/Wet/.test(r[2])&&same&&t.r.T<=1){t.r.s=Math.min(100,t.r.s+20);t.r.why.push(xOff(tx("rOffWet",r[0]),r))}
-         else if(same&&/Closed|Incident|Poor Vis/.test(r[2]))t.r.why.push(xOff(tx("rOff",r[0],cpa(r[2])),r));
+         else if(same&&/Closed|Incident|Poor Vis/.test(r[2]))t.r.why.push(xOff(oS(tx("rOff",r[0],cpa(r[2])),r),r));
       }});
     xAttach(c,p);
     p.H.forEach(h=>{h.off=p.rc.filter(r=>hwNo(r[0])===h.no);const ice=h.off.some(r=>/Ice|Slippery|Frost/.test(r[2]));
@@ -295,7 +295,7 @@ function drawProv(c){if(LM){lmView();return}const p=D.p[c];
 }
 const camUrl=(p,k)=>p.camurl.replace("{id}",k[0]);
 const camLinks=(p,cs)=>cs&&cs.length?`<div class="cams">${cs.map(k=>`<a class="cam" href="${esc(camUrl(p,k))}" target="_blank" rel="noopener">${esc(tx("camera",k[1].replace(/^(Hwy|Highway|Route|Aut\.)\s*[\w.]*:?\s*/i,"").slice(0,32)||k[1]))}</a>`).join("")}</div>`:"";
-function townTip(p,t){const l=level(t.r.s);$("tip").innerHTML=`<b style="color:var(--${l.k})">${esc(t.n)}</b> — ${l.t} (${t.r.s})<br><span class="m">${esc(tx("temp",fmt(t.w.air)))}${t.w.surf!=null?" · "+esc(tx("xsurfT",fmt(t.w.surf))):""}</span>${xChips(t.hz)}${xAlChips(t)}${t.r.why.length?`<ul>${t.r.why.map(x=>OFFW.has(x)?`<li class="offr"><span class="otag">${esc(tx("xoffTag"))}</span>${esc(x)}</li>`:`<li>${esc(x)}</li>`).join("")}</ul>`:"<br>"+esc(tx("noRisk"))}${t.fc?`<div class="fct"><span class="pred">${fcBadge(t.fc.r.s)} ${esc(tx("fcTown",level(t.fc.r.s).t,t.fc.r.s,fmtHour(t.fc.at)))}</span></div>`:""}${camImgs(p,t.cams)}${camLinks(p,t.cams)}`}
+function townTip(p,t){const l=level(t.r.s);$("tip").innerHTML=`<b style="color:var(--${l.k})">${esc(t.n)}</b> — ${l.t} (${t.r.s})<br><span class="m">${esc(tx("temp",fmt(t.w.air)))}${t.w.surf!=null?" · "+esc(tx("xsurfT",fmt(t.w.surf))):""}</span>${xChips(t.hz)}${xAlChips(t)}${t.r.why.length?`<ul>${t.r.why.map(x=>OFFW.has(x)?`<li class="offr"><span class="otag">${esc(oS(tx("xoffTag"),x))}</span>${esc(x)}</li>`:`<li>${esc(x)}</li>`).join("")}</ul>`:"<br>"+esc(tx("noRisk"))}${t.fc?`<div class="fct"><span class="pred">${fcBadge(t.fc.r.s)} ${esc(tx("fcTown",level(t.fc.r.s).t,t.fc.r.s,fmtHour(t.fc.at)))}</span></div>`:""}${camImgs(p,t.cams)}${camLinks(p,t.cams)}`}
 
 // ---------- Views ----------
 let cur=null;
@@ -328,9 +328,9 @@ function prov(c){const p=D.p[c];cur=c;$("back").hidden=false;drawProv(c);
     <section class="band" style="padding-top:0"><h2>${esc(tx("hwRanked"))}</h2>${ranked.map((h,k)=>{const L0=level(h.s);
     const ts=h.towns.map(i=>p.T[i]).sort((a,b)=>b.r.s-a.r.s);
     return `<details class="hw" ${k<1&&h.s>=35?"open":""} style="--c:var(--${L0.k})"><summary><span class="badge">${h.s}</span><span class="nm">${esc(tx("hw",h.no))} — ${esc(h.name)}<small>${esc(tx("worst",h.worst.n))}${h.off.some(r=>/Ice|Slippery|Frost/.test(r[2]))?" · "+esc(tx("iceReport")):""}${h.fc?`<span class="fcl"><span class="pred">${fcBadge(h.fc.s)} ${esc(tx("fc24",level(h.fc.s).t,fmtHour(h.fc.at),h.fc.town.n))}</span></span>`:""}<span class="fcl">${esc(tx("pubBtn"))} <span class="pc" data-k="${esc(roadKey(c,h))}">${pubChip(roadKey(c,h))}</span></span></small></span><span class="lv">${L0.t}${LL?starBtn(roadKey(c,h)):""}</span></summary>`+
-     ts.map(t=>{const l=level(t.r.s);return `<div class="town"><div class="row"><span class="t" style="color:var(--${l.k})">● ${esc(t.n)} — ${t.r.s}</span><span class="m">${fmt(t.w.air)}°C</span></div>${t.r.why.length?`<ul class="why">${t.r.why.map(x=>OFFW.has(x)?`<li class="offr"><span class="otag">${esc(tx("xoffTag"))}</span>${esc(x)}</li>`:`<li>${esc(x)}</li>`).join("")}</ul>`:'<div class="m">'+esc(tx("noRisk"))+'</div>'}${t.fc?`<div class="fct"><span class="pred">${fcBadge(t.fc.r.s)} ${esc(tx("fcTown",level(t.fc.r.s).t,t.fc.r.s,fmtHour(t.fc.at)))}</span>${t.fc.r.s>=35&&t.fc.r.why[0]?`<br><span class="m" style="white-space:normal">${esc(t.fc.r.why[0])}</span>`:""}</div>`:""}${camLinks(p,t.cams)}</div>`}).join("")+
-     h.off.map(r=>`<div class="town"><span class="otag">${esc(tx("xoffTag"))}</span><span class="t offr" style="color:${/Ice|Slippery|Frost/.test(r[2])?"var(--r4)":"var(--ice)"}">${esc(tx("official",r[1]))}</span><div class="offr">${esc(cpa(r[2]))} — ${esc(tx("xoffNow"))}</div>${r[5]?`<span class="offt">${esc(tx("xposted",xWhen(r[5])))}</span>`:""}</div>`).join("")+`<div class="rb" data-k="${esc(roadKey(c,h))}" data-no="${esc(h.no)}"></div></details>`}).join("")}</section>
-  ${xProvAlerts(c)}${p.rc.length?`<section class="band" style="padding-top:0"><h2>${esc(tx("offTitle"))}</h2><p class="note">${esc(D.src&&D.src[c]?tx("offNote2",D.src[c],fmtTime(D.rcTS)):tx("offNote",fmtTime(D.rcTS)))}</p>${[...p.rc].sort((a,b)=>ord(a)-ord(b)).map(r=>`<div class="rep" style="border-left-color:${/Ice|Slippery|Frost/.test(r[2])?"var(--r4)":/Snw|Drifting/.test(r[2])?THC().snow:"#4aa8ff"}"><span class="otag">${esc(tx("xoffTag"))}</span><b>${esc(r[0])}</b> — ${esc(r[1])}<br><b class="offr">${esc(cpa(r[2]))} — ${esc(tx("xoffNow"))}</b>${r[5]?`<span class="offt">${esc(tx("xposted",xWhen(r[5])))}</span>`:""}</div>`).join("")}</section>`:""}
+     ts.map(t=>{const l=level(t.r.s);return `<div class="town"><div class="row"><span class="t" style="color:var(--${l.k})">● ${esc(t.n)} — ${t.r.s}</span><span class="m">${fmt(t.w.air)}°C</span></div>${t.r.why.length?`<ul class="why">${t.r.why.map(x=>OFFW.has(x)?`<li class="offr"><span class="otag">${esc(oS(tx("xoffTag"),x))}</span>${esc(x)}</li>`:`<li>${esc(x)}</li>`).join("")}</ul>`:'<div class="m">'+esc(tx("noRisk"))+'</div>'}${t.fc?`<div class="fct"><span class="pred">${fcBadge(t.fc.r.s)} ${esc(tx("fcTown",level(t.fc.r.s).t,t.fc.r.s,fmtHour(t.fc.at)))}</span>${t.fc.r.s>=35&&t.fc.r.why[0]?`<br><span class="m" style="white-space:normal">${esc(t.fc.r.why[0])}</span>`:""}</div>`:""}${camLinks(p,t.cams)}</div>`}).join("")+
+     h.off.map(r=>`<div class="town"><span class="otag">${esc(oS(tx("xoffTag"),r))}</span><span class="t offr" style="color:${/Ice|Slippery|Frost/.test(r[2])?"var(--r4)":"var(--ice)"}">${esc(oS(tx("official",r[1]),r))}</span><div class="offr">${esc(cpa(r[2]))} — ${esc(tx("xoffNow"))}</div>${r[5]?`<span class="offt">${esc(tx("xposted",xWhen(r[5])))}</span>`:""}</div>`).join("")+`<div class="rb" data-k="${esc(roadKey(c,h))}" data-no="${esc(h.no)}"></div></details>`}).join("")}</section>
+  ${xProvAlerts(c)}${p.rc.length?`<section class="band" style="padding-top:0"><h2>${esc(p.cc==="MX"?tx("offTitle").replace(/511/g,"SMN"):tx("offTitle"))}</h2><p class="note">${esc(D.src&&D.src[c]?tx("offNote2",D.src[c],fmtTime(D.rcTS)):tx("offNote",fmtTime(D.rcTS)))}</p>${[...p.rc].sort((a,b)=>ord(a)-ord(b)).map(r=>`<div class="rep" style="border-left-color:${/Ice|Slippery|Frost/.test(r[2])?"var(--r4)":/Snw|Drifting/.test(r[2])?THC().snow:"#4aa8ff"}"><span class="otag">${esc(oS(tx("xoffTag"),r))}</span><b>${esc(r[0])}</b> — ${esc(r[1])}<br><b class="offr">${esc(cpa(r[2]))} — ${esc(tx("xoffNow"))}</b>${r[5]?`<span class="offt">${esc(tx("xposted",xWhen(r[5])))}</span>`:""}</div>`).join("")}</section>`:""}
   <section class="band" style="padding-top:0"><h2>${esc(tx("camsTitle"))}</h2>${p.cams.length?`<label class="note" for="cq">${esc(tx("camLabel"))}</label><input id="cq" type="search" placeholder="${esc(tx("camPh"))}" autocomplete="off"><div id="cl"></div>`:`<p class="note">${esc(tx("noCamProv"))}</p>`}
    ${p.link?`<p class="note">${esc(tx("offSite"))} <a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.link.replace(/^https?:\/\/(www\.)?/,""))}</a></p>`:""}</section>`;
   if(p.cams.length){const draw=()=>{const q=$("cq").value.trim().toLowerCase();let list=p.cams;
@@ -461,9 +461,9 @@ function gpsBar(){const bar0=$("gpsbar");if(!GPS&&!WATCH&&!manual){bar0.hidden=t
   const p=D.p[GPS.prov],t=GPS.ahead||GPS.near,l=level(t.r.s);
   const cam=p.cams.map(k=>({k,d:km(GPS.la,GPS.lo,k[2],k[3])})).sort((a,b)=>a.d-b.d)[0];
   bar.innerHTML=`${trackHTML()}<br>
-   <span style="color:var(--${l.k});font-weight:700">${esc(tx("riskTo",t.n,tx(l.i.replace("lv","rd"))))}</span>${t.r.why[0]?(OFFW.has(t.r.why[0])?`<br><span class="offr" style="white-space:normal"><span class="otag">${esc(tx("xoffTag"))}</span>${esc(t.r.why[0])}</span>`:`<br><span class="m" style="white-space:normal">${esc(t.r.why[0])}</span>`):""}${t.fc?`<br><span class="pred">${fcBadge(t.fc.r.s)} ${esc(tx("fcTown",level(t.fc.r.s).t,t.fc.r.s,fmtHour(t.fc.at)))}</span>`:""}
+   <span style="color:var(--${l.k});font-weight:700">${esc(tx("riskTo",t.n,tx(l.i.replace("lv","rd"))))}</span>${t.r.why[0]?(OFFW.has(t.r.why[0])?`<br><span class="offr" style="white-space:normal"><span class="otag">${esc(oS(tx("xoffTag"),t.r.why[0]))}</span>${esc(t.r.why[0])}</span>`:`<br><span class="m" style="white-space:normal">${esc(t.r.why[0])}</span>`):""}${t.fc?`<br><span class="pred">${fcBadge(t.fc.r.s)} ${esc(tx("fcTown",level(t.fc.r.s).t,t.fc.r.s,fmtHour(t.fc.at)))}</span>`:""}
    ${(()=>{let h=ROAD&&ROAD.on&&ROAD.no&&p.H.find(x=>x.no===ROAD.no);if(!h)h=p.H[GPS.hi];const ord=r=>/Closed/.test(r[2])?0:/Ice|Slippery|Frost/.test(r[2])?1:/Snw|Drifting/.test(r[2])?2:3;const o=h&&h.off?[...h.off].sort((a,b)=>ord(a)-ord(b)).slice(0,3):[];
-     return o.length?`<div style="margin-top:8px">${o.map(r=>`<div class="rep" style="margin:6px 0 0;border-left-color:${/Closed|Ice|Slippery|Frost/.test(r[2])?"var(--r4)":/Snw|Drifting/.test(r[2])?THC().snow:"#4aa8ff"}"><span class="otag">${esc(tx("xoffTag"))}</span><b>${esc(tx("official",cpa(r[2])))}</b><br><small style="color:var(--ink)">${esc(r[0])} — ${esc(r[1])}</small>${r[5]?`<span class="offt">${esc(tx("xposted",xWhen(r[5])))}</span>`:""}</div>`).join("")}</div>`:""})()}
+     return o.length?`<div style="margin-top:8px">${o.map(r=>`<div class="rep" style="margin:6px 0 0;border-left-color:${/Closed|Ice|Slippery|Frost/.test(r[2])?"var(--r4)":/Snw|Drifting/.test(r[2])?THC().snow:"#4aa8ff"}"><span class="otag">${esc(oS(tx("xoffTag"),r))}</span><b>${esc(oS(tx("official",cpa(r[2])),r))}</b><br><small style="color:var(--ink)">${esc(r[0])} — ${esc(r[1])}</small>${r[5]?`<span class="offt">${esc(tx("xposted",xWhen(r[5])))}</span>`:""}</div>`).join("")}</div>`:""})()}
    ${cam&&cam.d<60?`${cam.d<25?camImgs(p,[cam.k]):""}<div class="cams"><a class="cam" href="${esc(camUrl(p,cam.k))}" target="_blank" rel="noopener">${esc(tx("nearCam",Math.round(cam.d)))}</a></div>`:""}
    ${WATCH!=null?(gpsWarn?`<div class="m" style="white-space:normal">${esc(gpsWarn)}</div>`:""):selHtml}`;
   if(gpsErr&&WATCH==null)bar.insertAdjacentHTML("afterbegin",`<p class="pmsg" style="margin-top:0">${esc(gpsErr)}</p>`);
@@ -846,11 +846,17 @@ function xProvAlerts(c){if(US.has(c)||!EC_T)return"";const L=(EC[c]||[]).filter(
   return `<section class="band" style="padding-top:0"><h2>${esc(tx("xecTitle"))}</h2>${L.length?L.map(a=>{const ar=xAr(a);return `<details class="hw xal" style="--c:var(--${xCol(a)})"><summary><span class="xdot"></span><span class="nm">${esc(xNm(a))}<small>${esc(ar.slice(0,5).join(" · "))}${ar.length>5?" +"+(ar.length-5):""}</small></span></summary><div class="town m" style="white-space:pre-wrap">${esc(xTx(a))}</div></details>`}).join(""):`<p class="note">${esc(tx("xecNone"))}</p>`}<p class="note">${esc(tx("xecSrc"))}</p></section>`}
 // radar on the live map (Environment Canada GeoMet)
 function xRadarInit(){if(!LM||!LM.m||LM.radar)return;
-  LM.radar=LL.tileLayer.wms("https://geo.weather.gc.ca/geomet",{layers:"RADAR_1KM_RSNO,RADAR_1KM_RRAI",format:"image/png",transparent:true,version:"1.3.0",opacity:.75,attribution:"Radar: Environment Canada",zIndex:5});
+  const ca=LL.tileLayer.wms("https://geo.weather.gc.ca/geomet",{layers:"RADAR_1KM_RSNO,RADAR_1KM_RRAI",format:"image/png",transparent:true,version:"1.3.0",opacity:.75,attribution:"Radar: Environment Canada",zIndex:5,bounds:[[41.5,-141.5],[84,-50]]});
+  // USA (and northern Mexico within range of US radars): NOAA NEXRAD composite, free tiles from Iowa Environmental Mesonet
+  const us=LL.tileLayer("https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png?t={t}",{t:()=>Math.floor(Date.now()/3e5),opacity:.7,zIndex:5,attribution:"Radar: NOAA NEXRAD via Iowa Environmental Mesonet",bounds:[[17,-180],[72,-60]],maxNativeZoom:12});
+  LM.radar=LL.layerGroup([us,ca]);LM.radarL=[us,ca];
+  // Mexico (rest of the country): RainViewer free radar composite, loaded only when radar is switched on
+  LM.radarMX=async()=>{if(LM.radarMXd)return;LM.radarMXd=1;try{const j=await fetch("https://api.rainviewer.com/public/weather-maps.json").then(r=>r.json());const f=j.radar&&j.radar.past&&j.radar.past.slice(-1)[0];if(!f)return;
+    const mx=LL.tileLayer(j.host+f.path+"/256/{z}/{x}/{y}/2/1_1.png",{opacity:.7,zIndex:4,maxNativeZoom:7,attribution:"Radar Mexico: RainViewer",bounds:[[14,-118.5],[29.5,-86]]});LM.radar.addLayer(mx);LM.radarL.push(mx);LM.radarMXl=mx}catch(e){LM.radarMXd=0}};
   const box=document.querySelector("#lwrap .mbtns");if(box&&!$("mradar"))box.insertAdjacentHTML("beforeend",`<button type="button" id="mradar"></button>`);
   $("mradar").onclick=()=>{RADAR=!RADAR;XLS.set("cr_radar",RADAR);xRadarSync()};xRadarSync();
-  setInterval(()=>{if(RADAR&&LM.radar&&!document.hidden)LM.radar.setParams({t:Math.floor(Date.now()/6e5)})},6e5)}
-function xRadarSync(){if(!LM||!LM.radar)return;if(RADAR&&!LM.m.hasLayer(LM.radar))LM.radar.addTo(LM.m);if(!RADAR&&LM.m.hasLayer(LM.radar))LM.m.removeLayer(LM.radar);
+  setInterval(()=>{if(RADAR&&LM.radar&&!document.hidden){ca.setParams({t:Math.floor(Date.now()/6e5)});us.redraw();if(LM.radarMXl){LM.radar.removeLayer(LM.radarMXl);LM.radarMXl=null;LM.radarMXd=0;LM.radarMX()}}},6e5)}
+function xRadarSync(){if(!LM||!LM.radar)return;if(RADAR){LM.radarMX();if(!LM.m.hasLayer(LM.radar))LM.radar.addTo(LM.m)}if(!RADAR&&LM.m.hasLayer(LM.radar))LM.m.removeLayer(LM.radar);
   const b=$("mradar");if(b){b.textContent=RADAR?tx("xradarOff"):tx("xradarOn");b.classList.toggle("on",RADAR)}}
 // phone notifications for saved roads (while the app is open)
 function xCheck(){if(!D||!XSET.notif||typeof Notification==="undefined"||Notification.permission!=="granted")return;const thr=+XSET.thr||60,sent=XLS.get("cr_sent",{}),now=Date.now();
@@ -862,7 +868,7 @@ function xNote(title,body,tag){try{if(SWREG&&SWREG.showNotification)SWREG.showNo
 const xTopic=(c,no,name)=>"cr-"+(c+"-"+no+"-"+name).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,50).replace(/-+$/,"");
 const KITL=["kit1","kit2","kit3","kit4","kit5","kit6","kit7","kit8"];
 function xAlertsHTML(){const perm=typeof Notification!=="undefined"?Notification.permission:"none";const on=XSET.notif&&perm==="granted";
-  const fv=FAV.map(favH).filter(f=>f&&!US.has(f.c));
+  const fv=FAV.map(favH).filter(f=>f);
   return `<section class="band" style="padding-top:0"><h2>${esc(tx("xsettings"))}</h2><div class="xcard">
     <label class="note" for="xThr">${esc(tx("xthrLabel"))}</label><select id="xThr" class="xsel">${[[15,"lv2"],[35,"lv3"],[60,"lv4"]].map(([v,k])=>`<option value="${v}"${+XSET.thr===v?" selected":""}>${esc(tx(k))} (${v}+)</option>`).join("")}</select>
     <div class="xrow"><button type="button" class="gpsb${on?" on":""}" id="xNo">${esc(on?tx("xnotifOn"):tx("xnotifOff"))}</button><span class="m" id="xMsg" role="status">${perm==="denied"?esc(tx("xnotifDenied")):""}</span></div>
@@ -890,6 +896,7 @@ const _xu=updLabel;updLabel=function(){_xu();if(D&&typeof navigator!=="undefined
 const OFFW=new Set();
 function xWhen(v){if(!v)return"";const d=Date.parse(String(v).replace(/,\s*/," "));if(!isFinite(d))return String(v);
   const t=new Date(d),n=new Date();try{return t.toDateString()===n.toDateString()?t.toLocaleTimeString(LOC[LANG]||LANG,{hour:"numeric",minute:"2-digit"}):fmtTime(d)}catch(e){return String(v)}}
+const oS=(t,r)=>(typeof r==="string"?/SMN/.test(r):r&&/^SMN /.test(r[1]))?t.replace(/511/g,"SMN"):t;
 function xOff(txt,r){const w=r&&r[5]?xWhen(r[5]):"";const o=w?txt+" · "+tx("xposted",w):txt;OFFW.add(o);return o}
 }
 </script>

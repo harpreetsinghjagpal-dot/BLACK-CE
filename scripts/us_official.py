@@ -6,13 +6,16 @@ Sources (all public, no key):
   * State 511 sites on the same platform as the Canadian ones (AK AZ CT FL GA ID LA ME NH VT NC NV PA UT WI)
   * Castle Rock 511 sites (IA IN KS MA NE): incidents and road reports
   * Caltrans chain controls (CA)
+  * WSDOT travel center feeds (WA), IDriveArkansas (AR), SC511 (SC), DelDOT (DE)
+  * Mexico: official SMN (Servicio Meteorológico Nacional) municipal forecast, see mx_official.py
 Rows use the app format: [road, description, code, points, kind, updated]. US road names are
 normalised to the app's highway ids: "I-90", "US-2", "MT-200".
 """
-import json, re, sys, urllib.parse, urllib.request
+import datetime, json, math, re, sys, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 import official as O
+import mx_official
 
 US_IBI = {  # state: (host, conditions list or None, label)
     "AK": ("https://511.alaska.gov", "WinterRoads", "Alaska 511"),
@@ -197,6 +200,142 @@ def ca_chain():
     return rows
 
 
+def merc(x, y):
+    """Web Mercator metres -> [lat, lon]."""
+    lon = x / 6378137.0 * 180 / math.pi
+    lat = (2 * math.atan(math.exp(y / 6378137.0)) - math.pi / 2) * 180 / math.pi
+    return [round(lat, 3), round(lon, 3)]
+
+
+def ms_time(ms):
+    try:
+        return datetime.datetime.fromtimestamp(int(ms) / 1000, datetime.timezone.utc).strftime("%Y-%m-%d %H:%M")
+    except Exception:
+        return ""
+
+
+def wa():
+    """Washington: WSDOT travel center feeds (mountain passes, road alerts, closures)."""
+    rows = []
+    j = O.get("https://data.wsdot.wa.gov/travelcenter/MountainPasses.json", timeout=60)
+    for f in j.get("features", []):
+        a = f.get("attributes") or {}
+        rid = road_id(a.get("PassName"), "WA")
+        if not rid:
+            continue
+        msgs = " ".join(str(a.get(k) or "") for k in ("PublicMessage1", "PublicMessage2"))
+        txt = f"{a.get('RoadCondition') or ''} {msgs}"
+        c = O.code_for(txt)
+        if not c and re.search(r"traction tires|chains", txt, re.I):
+            c = "Chains"
+        if not c or c == "Bare Wet":
+            continue
+        pts = [[round(a["Latitude"], 3), round(a["Longitude"], 3)]] if a.get("Latitude") else []
+        rows.append([rid, O.clean(f"{a.get('PassName')}: {a.get('RoadCondition') or ''} {msgs}", 220), c, pts, "c", ""])
+    for name in ("CurrentRoadClosureLine", "CurrentRoadAlertPoint"):
+        j = O.get(f"https://data.wsdot.wa.gov/travelcenter/{name}.json", timeout=60)
+        for f in j.get("features", []):
+            a = f.get("attributes") or {}
+            cat = str(a.get("EventCategoryDescription") or "")
+            msg = O.clean(a.get("HeadlineMessage"), 220)
+            rid = road_id(a.get("Road"), "WA")
+            if not rid or re.search(r"rest area|construction|maintenance|special event", cat, re.I) and "Closure" not in name:
+                continue
+            low = msg.lower()
+            closed = "Closure" in name or (re.search(r"\b(is|are|remains?|has) closed|closed (in both|to all)", low) and "lane" not in low)
+            if not closed and SKIP.search(msg):
+                continue
+            if not closed and re.search(r"lane closure|single-lane|shoulder|flagger", low):
+                continue
+            g = f.get("geometry") or {}
+            pts = []
+            if "x" in g:
+                pts = [merc(g["x"], g["y"])]
+            elif g.get("paths"):
+                p0 = g["paths"][0]
+                pts = [merc(*p0[0]), merc(*p0[-1])]
+            rows.append([rid, msg, "Closed" if closed else (O.code_for(msg) or "Incident"), pts, "i", ms_time(a.get("LastModifiedDate"))])
+    return rows
+
+
+def ar():
+    """Arkansas: IDriveArkansas winter road conditions and closures."""
+    rows = []
+    j = O.get("https://layers.idrivearkansas.com/winter_routes.geojson", timeout=90)
+    for f in j.get("features", []):
+        p = f.get("properties") or {}
+        txt = f"{p.get('condition') or ''} {p.get('precip') or ''} {p.get('details') or ''}"
+        if re.fullmatch(r"\s*(clear|dry|normal)?\s*(clear|dry|none)?\s*", txt, re.I):
+            continue
+        c = O.code_for(txt) or ("Slippery" if re.search(r"hazard|caution", txt, re.I) else None)
+        if not c:
+            continue
+        rt = {"Interstate": "I-", "US": "US-"}.get(str(p.get("route_type")), "AR-")
+        rid = rt + str(p.get("route") or "").strip()
+        pts = []
+        try:
+            pts = [[round(float(p["mid_y"]), 3), round(float(p["mid_x"]), 3)]]
+        except Exception:
+            pass
+        rows.append([rid, O.clean(f"{rid} {p.get('seg_extern') or ''}: {txt}", 200), c, pts, "c", str(p.get("lastupdate") or "")[:16].replace("T", " ")])
+    j = O.get("https://layers.idrivearkansas.com/closures.geojson", timeout=60)
+    for f in j.get("features", []):
+        p = f.get("properties") or {}
+        if "All" not in (p.get("lanes") or []):
+            continue
+        rt = {"Interstate": "I-", "US": "US-"}.get(str(p.get("route_type")), "AR-")
+        rid = rt + str(p.get("route") or "").strip()
+        pts = []
+        g = f.get("geometry") or {}
+        try:
+            line = g["coordinates"][0] if g.get("type") == "MultiLineString" else g["coordinates"]
+            pts = [[round(line[0][1], 3), round(line[0][0], 3)]]
+        except Exception:
+            pass
+        rows.append([rid, O.clean(f"{p.get('reason_name') or ''}: {p.get('description') or ''} {p.get('travel_impact') or ''}", 220), "Closed", pts, "i",
+                     str(p.get("updated_at_time") or "")])
+    return rows
+
+
+def sc():
+    """South Carolina: SC511 incidents (Iteris public feed)."""
+    rows = []
+    j = O.get("https://sc.cdn.iteris-atis.com/geojson/icons/metadata/icons.incident.geojson", timeout=60)
+    for f in j.get("features", []):
+        p = f.get("properties") or {}
+        rid = road_id(p.get("route"), "SC")
+        if not rid:
+            continue
+        txt = O.clean(f"{p.get('location_description') or ''}: {p.get('headline') or ''}", 200)
+        if SKIP.search(txt):
+            continue
+        g = (f.get("geometry") or {}).get("coordinates") or []
+        pts = [[round(g[1], 3), round(g[0], 3)]] if len(g) == 2 else []
+        c = "Closed" if re.search(r"road closed|all lanes closed", txt, re.I) else (O.code_for(txt) or "Incident")
+        rows.append([rid, txt, c, pts, "i", ""])
+    return rows
+
+
+def de():
+    """Delaware: DelDOT traffic advisories."""
+    rows = []
+    j = O.get("https://tmc.deldot.gov/json/advisory.json?id=4yte", timeout=60)
+    for a in j.get("advisories", []):
+        if str((a.get("type") or {}).get("code")) == "G":  # congestion
+            continue
+        w = a.get("where") or {}
+        loc = str(w.get("location") or "")
+        rid = road_id(loc, "DE")
+        if not rid:
+            continue
+        txt = O.clean(f"{loc}. {a.get('impact') or ''}", 220)
+        pts = [[round(w["lat"], 3), round(w["lon"], 3)]] if w.get("lat") else []
+        low = loc.lower()
+        c = "Closed" if re.search(r"\bclosed\b", low) and "lane" not in low else (O.code_for(txt) or "Incident")
+        rows.append([rid, txt, c, pts, "i", str(a.get("timestamp") or "")[:16].replace("T", " ")])
+    return rows
+
+
 NWS_EV = {"Ice Storm Warning": "Wx Ice", "Freezing Rain Advisory": "Wx Ice", "Freezing Drizzle Advisory": "Wx Ice", "Freezing Fog Advisory": "Wx Ice",
           "Winter Storm Warning": "Wx Snw", "Winter Weather Advisory": "Wx Snw", "Lake Effect Snow Warning": "Wx Snw", "Snow Squall Warning": "Wx Snw",
           "Heavy Snow Warning": "Wx Snw", "Blizzard Warning": "Wx Wind", "Dense Fog Advisory": "Poor Vis"}
@@ -255,11 +394,14 @@ def collect(out, old):
         for k in CRC:
             jobs["CRC_" + k] = ex.submit(crc, k)
         jobs["CA_chain"] = ex.submit(ca_chain)
+        for st, fn in (("WA", wa), ("AR", ar), ("SC", sc), ("DE", de)):
+            jobs["ST_" + st] = ex.submit(fn)
+        jobs["MX_SMN"] = ex.submit(mx_official.smn, us)
         for name, fut in jobs.items():
             try:
                 r = fut.result()
                 if isinstance(r, list):
-                    r = {name.split("_")[1] if name.startswith("CRC_") else "CA": r}
+                    r = {name.split("_")[1] if name.startswith(("CRC_", "ST_")) else "CA": r}
                 for st, rows in r.items():
                     res.setdefault(st, []).extend(rows)
             except Exception as e:
@@ -274,4 +416,4 @@ def collect(out, old):
                 seen.add(k)
                 keep.append(r)
         out["p"][st] = keep[:400]
-        out["src"][st] = "US 511 / National Weather Service"
+        out["src"][st] = mx_official.SRC if st in mx_official.MX else "US 511 / National Weather Service"

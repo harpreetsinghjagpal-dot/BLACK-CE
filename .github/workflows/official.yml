@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [scripts/official.py, scripts/us_official.py, scripts/wx_us.py, scripts/ec.py, scripts/alerts.py, .github/workflows/official.yml]
+    paths: [scripts/official.py, scripts/us_official.py, scripts/mx_official.py, scripts/wx_us.py, scripts/ec.py, scripts/alerts.py, .github/workflows/official.yml]
 
 permissions:
   contents: write

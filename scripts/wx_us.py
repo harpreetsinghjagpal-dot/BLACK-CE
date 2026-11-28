@@ -50,6 +50,23 @@ def fc_peak(h, now):
     return [t[i], w["air"], w["dew"], w["code"], w["cloud"], round(w["wind"]), 1 if w["day"] else 0, w["pm"], w["pp"], w["fm"], s]
 
 
+def timeline(h, now, off):
+    """Hourly risk score from the current hour for the next 30 hours: [UTC epoch hour, [scores]].
+    Lets the background alerts know the risk at any hour between the 6-hourly refreshes."""
+    t = h["time"]; n = len(t)
+    i0 = max([i for i, x in enumerate(t) if x <= now[:13] + ":00"] or [0])
+    out = []
+    for i in range(i0, min(n, i0 + 30)):
+        pm = max([h["temperature_2m"][j] for j in range(max(0, i - 9), i)] or [-99])
+        pp = sum((h["precipitation"][j] or 0) for j in range(max(0, i - 6), i + 1))
+        fl = [h["temperature_2m"][j] for j in range(i + 1, min(n - 1, i + 6) + 1)]
+        w = {"air": h["temperature_2m"][i], "dew": h["dew_point_2m"][i], "code": h["weather_code"][i], "cloud": h["cloud_cover"][i],
+             "wind": h["wind_speed_10m"][i], "day": bool(h["is_day"][i]), "pm": pm, "pp": round(pp, 1), "fm": min(fl) if fl else None}
+        out.append(sc(w))
+    t0 = datetime.datetime.fromisoformat(t[i0]).replace(tzinfo=datetime.timezone.utc) - datetime.timedelta(seconds=off)
+    return [int(t0.timestamp() // 3600), out]
+
+
 def row(d):
     c, h = d["current"], d["hourly"]
     pm, pp, fm = -99, 0.0, 99
@@ -60,7 +77,7 @@ def row(d):
         elif tm <= lim:
             fm = min(fm, h["temperature_2m"][k])
     return [c["temperature_2m"], c["dew_point_2m"], c["weather_code"], c["cloud_cover"], round(c["wind_speed_10m"]), c["is_day"],
-            pm, round(pp, 1), None if fm == 99 else fm, fc_peak(h, c["time"])]
+            pm, round(pp, 1), None if fm == 99 else fm, fc_peak(h, c["time"]), timeline(h, c["time"], d.get("utc_offset_seconds", 0))]
 
 
 def main():
@@ -69,6 +86,9 @@ def main():
         old = json.load(open("wx_us.json"))
     except Exception:
         old = {"t": 0, "p": {}}
+    first = next((r for rows in old.get("p", {}).values() for r in rows), None)
+    if first is not None and len(first) < 12:
+        force = True  # older file without the hourly risk timeline
     if not force and time.time() * 1000 - old.get("t", 0) < 5.9 * 3600e3:
         print("wx_us: fresh, skip"); return
     us = json.load(open("us.json"))

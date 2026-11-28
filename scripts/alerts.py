@@ -2,7 +2,8 @@
 """Background road alerts through ntfy.sh (works while the Canadian Road app is closed).
 
 Every run (GitHub Actions, every 15 min):
-  1. computes black-ice risk for each Canadian highway the same way the app does,
+  1. computes black-ice risk for each Canadian highway the same way the app does
+     (US states and Mexico: from the shared weather snapshot's hourly risk timeline, see us_mx()),
   2. adds official 511 ice/closure reports (official.json) and Environment Canada
      freezing-rain warnings (ec.json),
   3. posts a phone notification to that highway's ntfy topic when it newly becomes
@@ -77,6 +78,85 @@ def load_sa():
     s = open("index.html", encoding="utf-8").read()
     i = s.index("const __SA=") + len("const __SA=")
     return json.JSONDecoder().raw_decode(s[i:])[0]
+
+
+ICE_RE = re.compile(r"Ice|Slippery|Frost")
+
+
+def post(tp, title, body, tag, pri, c):
+    get("https://ntfy.sh/", json.dumps({"topic": tp, "title": title, "message": body, "tags": [tag], "priority": pri,
+                                        "click": SITE + "#" + c.lower()}).encode(), {"Content-Type": "application/json"})
+
+
+def us_mx(state, new_state, first, off, sent):
+    """US states and Mexico: hourly risk from the shared weather snapshot (wx_us.json, refreshed every 6 hours
+    with a 30-hour risk timeline) plus official reports every 15 minutes (state 511 sites, National Weather
+    Service winter alerts, Mexico SMN forecast) from official.json."""
+    try:
+        us = json.load(open("us.json", encoding="utf-8"))
+        wx = json.load(open("wx_us.json", encoding="utf-8"))
+    except Exception as e:
+        print("alerts: US/MX data missing", e); return sent
+    hr_now = NOW // 3600000
+    fresh = NOW - wx.get("t", 0) < 30 * 3600e3
+    tl = {}
+    for c, rows in (wx.get("p") or {}).items():
+        for r in rows:
+            if fresh and len(r) >= 12 and r[11]:
+                t0, sc = r[11]
+                k = hr_now - t0
+                if 0 <= k < len(sc):
+                    nxt = sc[k + 1:k + 7]
+                    pk = max(nxt) if nxt else 0
+                    tl[(c, r[0])] = (sc[k], pk, (t0 + k + 1 + nxt.index(pk)) if nxt else None)
+    for c in us["order"]:
+        p = us["p"][c]
+        rc = off.get(c, [])
+        mx = p.get("cc") == "MX"
+        hw = "Carretera" if mx else "Hwy"
+        for no, name, ts in p["hw"]:
+            tp = topic(c, no, name)
+            rs = [(n,) + tl[(c, n)] for n in ts if (c, n) in tl]
+            mine = [r for r in rc if r[0] == no]
+            ice = [r for r in mine if ICE_RE.search(str(r[2]))]
+            closed = [r for r in mine if str(r[2]) == "Closed"]
+            s = max([r[1] for r in rs] or [0])
+            f = max([r[2] for r in rs] or [0])
+            if ice: s = max(s, 85)
+            prev = state.get(tp)
+            new_topic = prev is None
+            prev = prev or {}
+            st = {"s": s, "f": f, "c": 1 if closed else 0, "n": prev.get("n", 0), "nc": prev.get("nc", 0)}
+            msgs = []
+            was_hot = prev.get("s", 0) >= 60 or prev.get("f", 0) >= 60
+            if (s >= 60 or f >= 60) and not was_hot and NOW - prev.get("n", 0) > REPEAT_MS:
+                if s >= 60:
+                    worst = max(rs, key=lambda r: r[1]) if rs else None
+                    why = (str(ice[0][1])[:180]) if ice else (f"near {worst[0]}" if worst else "")
+                    msgs.append((f"{hw} {no} {name}: very high black ice risk ({s})",
+                                 f"{why}\nਹਾਈਵੇ {no}: ਬਲੈਕ ਆਈਸ ਦਾ ਖ਼ਤਰਾ ਬਹੁਤ ਜ਼ਿਆਦਾ" + ("\nCarretera {}: riesgo muy alto de hielo negro".format(no) if mx else ""),
+                                 "rotating_light", 5))
+                else:
+                    pk = max(rs, key=lambda r: r[2])
+                    at = time.strftime("%H:00", time.gmtime(pk[3] * 3600)) if pk[3] else ""
+                    msgs.append((f"{hw} {no} {name}: black ice risk rising ({f}) by {at} UTC",
+                                 f"Forecast near {pk[0]}\nਹਾਈਵੇ {no}: ਅਗਲੇ ਕੁਝ ਘੰਟਿਆਂ ਵਿੱਚ ਖ਼ਤਰਾ ਬਹੁਤ ਵਧੇਗਾ" + ("\nCarretera {}: el riesgo subirá en las próximas horas".format(no) if mx else ""),
+                                 "warning", 4))
+                st["n"] = NOW
+            if closed and not prev.get("c") and NOW - prev.get("nc", 0) > REPEAT_MS:
+                msgs.append((f"{hw} {no} {name}: road closed", f"{str(closed[0][1])[:200]}\nਹਾਈਵੇ {no}: ਸੜਕ ਬੰਦ" + ("\nCarretera {}: cerrada".format(no) if mx else ""),
+                             "no_entry", 5))
+                st["nc"] = NOW
+            new_state[tp] = st
+            if first or new_topic:
+                continue  # first time this road is seen: record only, no alert storm
+            for title, body, tag, pri in msgs:
+                if sent >= MAX_SEND: break
+                try:
+                    post(tp, title, body, tag, pri, c); sent += 1
+                except Exception as e:
+                    print("ntfy failed", tp, e, file=sys.stderr)
+    return sent
 
 
 def main():
@@ -161,6 +241,7 @@ def main():
                     sent += 1
                 except Exception as e:
                     print("ntfy failed", tp, e, file=sys.stderr)
+    sent = us_mx(state, new_state, first, off, sent)
     # write only when levels change (keeps commits small)
     sig = lambda S: {k: (v["s"] >= 60, v["f"] >= 60, v["c"], v["n"], v["nc"]) for k, v in S.items()}
     if first or sig(new_state) != sig(state):
