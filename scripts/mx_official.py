@@ -81,7 +81,11 @@ def rows_for(us, data):
 
 
 def smn(us):
-    return rows_for(us, fetch())
+    data = fetch()
+    out = rows_for(us, data)
+    lows = sorted((float(d["tmin"]), d.get("nmun"), d.get("nes")) for d in data if d.get("ndia") in ("0", "1") and num(d.get("tmin")) is not None)[:3]
+    print(f"SMN Mexico: {len(data)} municipal forecasts, coldest {lows}, rows {sum(len(v) for v in out.values())}")
+    return out
 
 
 if __name__ == "__main__":
