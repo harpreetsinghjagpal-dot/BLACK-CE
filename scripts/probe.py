@@ -60,15 +60,10 @@ def ctx(a):
 def head(u):
     s, ct, b = get(u)
     return f"HEAD {u} {s} {len(b)}b :: {b[:1500]!r}"
-C = [("https://www.511ny.org/assets/index-DLAl1zyn.js", r"[\"'`]/(?:api|v1|v2|v3)/[A-Za-z]|eventMapFeature|MapFeatures|/events[\"'`/]"),
-     ("https://maps.cotrip.org/assets/index-legacy-DrXjcepT.js", r"[\"'`]/(?:api|v1|v2|v3)/[A-Za-z]|eventMapFeature|MapFeatures|/events[\"'`/]"),
-     ("https://www.511mt.net/atis-static.iteriscdn.com/WebApps/MT/SafeTravel4/v1.0/js/map-bootstrap.js", r"geojson"),
-     ("https://www.511mt.net/script/map.js", r"geojson"),
-     ("https://map.wyoroad.info/511-map/", r"src=[\"'][^\"']+|https?://[^\"'\s]+")]
-H = ["https://layers.idrivearkansas.com/closures.geojson", "https://layers.idrivearkansas.com/winter_routes_precip.geojson", "https://layers.idrivearkansas.com/winter_routes.geojson",
-     "https://data.wsdot.wa.gov/travelcenter/RoadAlerts.json", "https://www.511mt.net/atis-static.iteriscdn.com/WebApps/MT/SafeTravel4/v1.0/js/map-bootstrap.js",
-     "https://mt.cdn.iteris-atis.com/geojson/icons/metadata/icons.incidents.geojson", "https://mt.cdn.iteris-atis.com/geojson/icons/metadata/icons.event.geojson",
-     "https://mt.cdn.iteris-atis.com/geojson/icons/metadata/icons.closures.geojson", "https://sd.cdn.iteris-atis.com/geojson/icons/metadata/icons.cameras.geojson"]
+C = [("https://www.511mt.net/atis-static.iteriscdn.com/WebApps/MT/SafeTravel4/v1.0/js/map-bootstrap.js", r"data_link\s*\+|base_cdn_url\s*\+|base_cdn_url\s*="),
+     ("https://511.cotrip.org/configs/main.json?v=1.10.1", r"carsprogram\.org/events")]
+H = ["https://api-511x-co.carsprogram.org/events", "https://api-511x-mn.carsprogram.org/events", "https://api-511x-nysdot.carsprogram.org/events",
+     "https://api-511x-mn.carsprogram.org/rwis", "https://api-511x-co.carsprogram.org/cameras"]
 jobs = [(ctx, a) for a in C] + [(head, u) for u in H]
 with ThreadPoolExecutor(12) as ex:
     for r in ex.map(lambda j: j[0](j[1]), jobs):
