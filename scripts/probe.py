@@ -60,18 +60,15 @@ def ctx(a):
 def head(u):
     s, ct, b = get(u)
     return f"HEAD {u} {s} {len(b)}b :: {b[:1500]!r}"
-C = [("https://www.511ny.org/assets/index-DLAl1zyn.js", r"eventMapFeatures|mapFeatures|/api/v1/|_v1/api/eventsByRoute|roadReports"),
-     ("https://travel.dot.nd.gov/assets/index-D2HreJon.js", r"/api/|\.json[\"'`]|geojson|FeatureServer"),
-     ("https://atis-static.iteriscdn.com/WebApps/MT/SafeTravel4/v1.0/js/map-bootstrap.js", r"geojson"),
-     ("https://atis-static.iteriscdn.com/WebApps/SD/SafeTravel4/v1.0/js/map-bootstrap.js", r"geojson"),
-     ("https://www.idrivearkansas.com/main.js?v=1791816101668", r"current_conditions\.geojson|closures\.geojson|winter_routes"),
-     ("https://www.algotraffic.com/assets/index-CRs25q2z.js", r"api\.algotraffic\.com[^\"'`]{0,40}|/v4\.0/[A-Za-z]+"),
-     ("https://mdotjboss.state.mi.us/MiDrive/js/incidents.js", r"url|ajax|\.get\("), ("https://wv511.org/js/webmap.min.js?fingerprint=20261111145301", r"url|ajax|\.get\(|\.ashx|\.aspx"),
-     ("https://www.mdottraffic.com", r"\.js|ajax|url:")]
-H = ["https://data.wsdot.wa.gov/travelcenter/MountainPasses.json", "https://data.wsdot.wa.gov/travelcenter/CurrentRoadAlertPoint.json",
-     "https://data.wsdot.wa.gov/travelcenter/CurrentRoadClosureLine.json", "https://wyoroad.info/pls/Browse/WRR.ConditionsQuery",
-     "https://api-511x-mn.carsprogram.org/events/api/v1/events", "https://api-511x-mn.carsprogram.org/events_v1/api/eventMapFeatures",
-     "https://api-511x-co.carsprogram.org/events/eventMapFeatures", "https://layers.idrivearkansas.com/current_conditions.geojson", "https://www.idrivearkansas.com/layers/current_conditions.geojson"]
+C = [("https://www.511ny.org/assets/index-DLAl1zyn.js", r"[\"'`]/(?:api|v1|v2|v3)/[A-Za-z]|eventMapFeature|MapFeatures|/events[\"'`/]"),
+     ("https://maps.cotrip.org/assets/index-legacy-DrXjcepT.js", r"[\"'`]/(?:api|v1|v2|v3)/[A-Za-z]|eventMapFeature|MapFeatures|/events[\"'`/]"),
+     ("https://www.511mt.net/atis-static.iteriscdn.com/WebApps/MT/SafeTravel4/v1.0/js/map-bootstrap.js", r"geojson"),
+     ("https://www.511mt.net/script/map.js", r"geojson"),
+     ("https://map.wyoroad.info/511-map/", r"src=[\"'][^\"']+|https?://[^\"'\s]+")]
+H = ["https://layers.idrivearkansas.com/closures.geojson", "https://layers.idrivearkansas.com/winter_routes_precip.geojson", "https://layers.idrivearkansas.com/winter_routes.geojson",
+     "https://data.wsdot.wa.gov/travelcenter/RoadAlerts.json", "https://www.511mt.net/atis-static.iteriscdn.com/WebApps/MT/SafeTravel4/v1.0/js/map-bootstrap.js",
+     "https://mt.cdn.iteris-atis.com/geojson/icons/metadata/icons.incidents.geojson", "https://mt.cdn.iteris-atis.com/geojson/icons/metadata/icons.event.geojson",
+     "https://mt.cdn.iteris-atis.com/geojson/icons/metadata/icons.closures.geojson", "https://sd.cdn.iteris-atis.com/geojson/icons/metadata/icons.cameras.geojson"]
 jobs = [(ctx, a) for a in C] + [(head, u) for u in H]
 with ThreadPoolExecutor(12) as ex:
     for r in ex.map(lambda j: j[0](j[1]), jobs):
