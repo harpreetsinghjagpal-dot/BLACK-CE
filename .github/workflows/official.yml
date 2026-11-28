@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [scripts/official.py, scripts/us_official.py, scripts/wx_us.py, .github/workflows/official.yml]
+    paths: [scripts/official.py, scripts/us_official.py, scripts/wx_us.py, scripts/ec.py, scripts/alerts.py, .github/workflows/official.yml]
 
 permissions:
   contents: write
@@ -26,19 +26,29 @@ jobs:
           fetch-depth: 1
       - name: Fetch provincial 511 reports
         run: python3 scripts/official.py
+      - name: Environment Canada weather alerts
+        continue-on-error: true
+        timeout-minutes: 4
+        run: python3 scripts/ec.py
+      - name: Background road alerts (ntfy)
+        continue-on-error: true
+        timeout-minutes: 4
+        run: python3 scripts/alerts.py
       - name: US weather snapshot (every 6 hours)
         continue-on-error: true
         timeout-minutes: 9
         run: python3 scripts/wx_us.py
       - name: Publish if changed
         run: |
-          if git diff --quiet -- official.json wx_us.json && git ls-files --error-unmatch official.json >/dev/null 2>&1 && { [ ! -f wx_us.json ] || git ls-files --error-unmatch wx_us.json >/dev/null 2>&1; }; then
+          if git diff --quiet -- official.json wx_us.json ec.json alert_state.json && git ls-files --error-unmatch official.json >/dev/null 2>&1 && { [ ! -f wx_us.json ] || git ls-files --error-unmatch wx_us.json >/dev/null 2>&1; } && { [ ! -f ec.json ] || git ls-files --error-unmatch ec.json >/dev/null 2>&1; } && { [ ! -f alert_state.json ] || git ls-files --error-unmatch alert_state.json >/dev/null 2>&1; }; then
             echo "No change"; exit 0
           fi
           git config user.name "official-511-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add official.json
           [ -f wx_us.json ] && git add wx_us.json
+          [ -f ec.json ] && git add ec.json
+          [ -f alert_state.json ] && git add alert_state.json
           git commit -m "Update official 511 reports"
           for i in 1 2 3; do
             git pull --rebase -q origin main && git push -q origin HEAD:main && git push -q -f origin HEAD:gh-pages && break
