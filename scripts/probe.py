@@ -47,22 +47,25 @@ def grep(u, pat=r"""["'`]((?:https?:)?//[^"'`\s]{4,160}|/[a-zA-Z0-9_\-/.]{3,120}
     s, ct, b = get(u)
     hits = sorted(set(x for x in re.findall(pat, b) if re.search(r"api|json|graphql|feed|event|incident|condition|camera|arcgis", x, re.I)))[:40]
     return f"GREP {u} {s} {len(b)}b\n   " + "\n   ".join(hits)
-IT = [f"https://{c}.cdn.iteris-atis.com/geojson/icons/metadata/icons.{k}.geojson" for c in "mt sc nd va ky nm ok tx wy mn sd oh mi ne co ar ms al tn wv md de nj ri hi il mo wa or".split() for k in ("incident",)]
-IT += ["https://mt.cdn.iteris-atis.com/geojson/icons/metadata/icons.cameras.geojson", "https://mt.cdn.iteris-atis.com/geojson/icons/metadata/icons.road_conditions.geojson",
-       "https://sc.cdn.iteris-atis.com/geojson/icons/metadata/icons.construction.geojson"]
-G = ["https://511.cotrip.org/configs/main.json?v=1.10.1", "https://demo.511ny.org/configs/main.json?v=1.10.1", "https://maps.cotrip.org/assets/index-UEDIr1Zt.js",
-     "https://www.511ny.org/assets/index-DLAl1zyn.js", "https://511mn.org", "https://sd511.org", "https://map.wyoroad.info/assets/index-ByuPx7ti.js",
-     "https://travel.dot.nd.gov/assets/index-D2HreJon.js", "https://www.algotraffic.com/assets/index-CRs25q2z.js", "https://www.511mt.net",
-     "https://wv511.org/js/webmap.min.js?fingerprint=20261111145301", "https://mdotjboss.state.mi.us/MiDrive/js/incidents.js", "https://www.mdottraffic.com",
-     "https://smartway.tn.gov/main-JBN2LRGZ.js", "https://www.511nj.org/main-MY35ZM6I.js", "https://www.511virginia.org/main-XSKF5FD7.js", "https://www.nmroads.com",
-     "https://www.wyoroad.info", "https://layers.idrivearkansas.com/staticapi.js?v=", "https://goky.ky.gov/index.js", "https://quickmap.dot.ca.gov/assets/index-Bq9gWGmf.js",
-     "https://www.mass511.com/main-57614721e8f14fc27415.js", "https://www.tripcheck.com/Scripts/map/roadconditions.min.js?639287107480000000",
-     "https://wsdot.com/Travel/Real-time/Map/assets/index-TypjXLqU.js", "https://www.okroads.org", "https://traveler.modot.org/map/", "https://511.ohgo.com", "https://www.ohgo.com/api",
-     "https://smn.conagua.gob.mx/es/", "https://smn.conagua.gob.mx/tools/GUI/webservices/?method=3"]
-R = ["https://chartexp1.sha.maryland.gov/CHARTExportClientService/getWebMessagesDataJSON.do", "https://tmc.deldot.gov/json/advisory.json?id=4yte",
-     "https://smn.conagua.gob.mx/tools/GUI/webservices/?method=3", "https://smn.conagua.gob.mx/tools/RESOURCES/estacion/EMAS.json",
-     "https://smn.conagua.gob.mx/tools/PHP/avisos/avisos.php", "https://api.rainviewer.com/public/weather-maps.json"]
-jobs = [(raw, u) for u in IT + R] + [(grep, u) for u in G]
+
+def g2(a):
+    u, pat = a
+    s, ct, b = get(u)
+    hits = sorted(set(re.findall(pat, b)))[:60]
+    return f"G2 {u} {s} {len(b)}b\n   " + "\n   ".join(h if isinstance(h, str) else "|".join(h) for h in hits)
+P = r"""[A-Za-z0-9_\-]+_v1/api/[A-Za-z0-9_\-/]+"""
+Q = r"""[A-Za-z0-9_\-/.:]*(?:geojson|\.json|\.ashx|\.aspx|/api/|services/|MapServer|FeatureServer|\.do)[A-Za-z0-9_\-/.?=&]*"""
+G = [("https://www.511ny.org/assets/index-DLAl1zyn.js", P), ("https://new.511mn.org/configs/main.json?v=1.10.1", r"https://[a-z0-9\-.]+carsprogram\.org"),
+     ("https://sd511.org", r"""[a-zA-Z0-9_\-/.]*map[a-zA-Z0-9_\-/.]*\.js"""),
+     ("https://mdotjboss.state.mi.us/MiDrive/js/incidents.js", Q), ("https://mdotjboss.state.mi.us/MiDrive/js/common.js?version=83", Q),
+     ("https://wv511.org/js/webmap.min.js?fingerprint=20261111145301", Q), ("https://www.tripcheck.com/Scripts/map/roadconditions.min.js?639287107480000000", Q),
+     ("https://wsdot.com/Travel/Real-time/Map/appconfig.json", Q), ("https://quickmap.dot.ca.gov/config/app.config.json", Q),
+     ("https://travel.dot.nd.gov/assets/index-D2HreJon.js", r"""https?://[a-z0-9\-.]*(?:nd\.gov|dot\.nd)[A-Za-z0-9_\-/.]*"""),
+     ("https://map.wyoroad.info/assets/index-ByuPx7ti.js", r"""(?:https?:)?//[a-z0-9\-.]*wyo[A-Za-z0-9_\-/.]*|/[A-Za-z0-9_\-/]*\.(?:json|geojson)"""),
+     ("https://www.algotraffic.com/assets/index-CRs25q2z.js", r"""/v[34](?:\.0)?/[A-Za-z]+(?:/[A-Za-z]+)?"""),
+     ("https://www.511mt.net", r"""[a-zA-Z0-9_\-/.]*map[a-zA-Z0-9_\-/.]*\.js"""), ("https://www.idrivearkansas.com/main.js?v=1791816101668", Q),
+     ("https://www.mdottraffic.com/js/sharescript.js", Q), ("https://www.nmroads.com", r"""src=["'][^"']+["']"""), ("https://www.511nj.org/main-MY35ZM6I.js", r"""https://[a-z0-9\-.]+/[A-Za-z0-9_\-/]*(?:api|Api|API)[A-Za-z0-9_\-/]*""")]
+jobs = [(g2, a) for a in G]
 with ThreadPoolExecutor(12) as ex:
     for r in ex.map(lambda j: j[0](j[1]), jobs):
         print(r, flush=True)
