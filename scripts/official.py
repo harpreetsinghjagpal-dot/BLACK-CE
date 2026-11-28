@@ -53,6 +53,51 @@ def clean(s, n=240):
     return s if len(s) <= n else s[: n - 1].rstrip() + "…"
 
 
+TZ = {"BC": -8, "YT": -7, "NT": -7, "AB": -7, "SK": -6, "MB": -6, "ON": -5, "QC": -5, "NB": -4, "NS": -4, "PE": -4, "NL": -3.5,
+      "WA": -8, "OR": -8, "CA": -8, "NV": -8, "AK": -9, "HI": -10, "ID": -7, "MT": -7, "WY": -7, "UT": -7, "CO": -7, "AZ": -7, "NM": -7}
+EAST = set("MI OH IN KY WV VA NC SC GA FL PA NY NJ DE MD CT RI MA VT NH ME".split())
+
+
+def age_hours(s, prov):
+    """Hours since a report time ('11/27/26, 8:37 AM', '26-11-28 5:35 AM', '2026-11-27T21:06'), or None."""
+    s = str(s or "").strip()
+    try:
+        m = re.match(r"(\d{1,2})/(\d{1,2})/(\d{2,4}),?\s+(\d{1,2}):(\d{2})\s*([AP]M)", s, re.I)
+        if m:
+            mo, d, y, hh, mi, ap = m.groups(); y = int(y); y += 2000 if y < 100 else 0
+            hh = int(hh) % 12 + (12 if ap.upper() == "PM" else 0); t = datetime.datetime(y, int(mo), int(d), hh, int(mi))
+        else:
+            m = re.match(r"(\d{2})-(\d{1,2})-(\d{1,2})\s+(\d{1,2}):(\d{2})\s*([AP]M)", s, re.I)
+            if m:
+                y, mo, d, hh, mi, ap = m.groups(); hh = int(hh) % 12 + (12 if ap.upper() == "PM" else 0)
+                t = datetime.datetime(2000 + int(y), int(mo), int(d), hh, int(mi))
+            else:
+                m = re.match(r"(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})", s)
+                if not m:
+                    return None
+                t = datetime.datetime(*map(int, m.groups()))
+    except ValueError:
+        return None
+    off = TZ.get(prov, -5 if prov in EAST else -6)  # local time -> UTC (standard time; winter)
+    utc = t - datetime.timedelta(hours=off)
+    return (datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None) - utc).total_seconds() / 3600
+
+
+def fresh(r, prov):
+    """Show only current reports: conditions and incidents from the last 24 h. A full road closure stays
+    up to 7 days while the official site still lists it; weather-service alerts and chain controls are
+    live lists. Ramp work is not a road closure."""
+    code, desc = r[2], str(r[1])
+    if code == "Closed" and re.search(r"\bramp\b|on-ramp|off-ramp", desc, re.I) and not re.search(r"all lanes closed in both|road closed", desc, re.I):
+        r[2] = code = "Incident"
+    if code.startswith("Wx") or code == "Chains":
+        return True
+    h = age_hours(r[5] if len(r) > 5 else "", prov)
+    if h is None:
+        return True
+    return h <= (168 if code == "Closed" else 24)
+
+
 def age_days(s):
     """511 dates look like '11/20/26, 1:55 PM' or (Ontario) '26-11-26 5:12 AM'."""
     s = str(s or "")
@@ -262,6 +307,8 @@ def main():
         us_official.collect(out, old)
     except Exception as e:
         out["err"]["US"] = str(e)[:200]
+    for k in list(out["p"]):  # only current reports: see fresh()
+        out["p"][k] = [r for r in out["p"][k] if fresh(r, k)]
     for k, v in out["p"].items():  # drop exact duplicates
         seen, keep = set(), []
         for r in v:
