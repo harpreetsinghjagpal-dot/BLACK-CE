@@ -42,29 +42,27 @@ def raw(u):
     s, ct, b = get(u)
     return f"RAW {u} {s} {ct} {len(b)}b :: {b[:400]!r}"
 
-CRCH = ["https://511mn.org", "https://sd511.org", "https://www.511mt.net", "https://511mt.net", "https://maps.cotrip.org", "https://www.cotrip.org",
-        "https://travel.nd.gov", "https://511nd.gov", "https://www.wyoroad.info", "https://511.wyoroad.info", "https://nmroads.com", "https://511.ky.gov",
-        "https://www.511wi.gov", "https://511ok.org", "https://okroads.org", "https://511.idaho.gov", "https://www.511.mt.gov"]
-IBIH = ["https://511ny.org", "https://www.511virginia.org", "https://511.vdot.virginia.gov", "https://www.511nj.org", "https://wv511.org", "https://511sc.org",
-        "https://www.511.ri.gov", "https://www.dot.ri.gov", "https://511.hawaii.gov", "https://www.mdottraffic.com", "https://511mn.org", "https://www.okroads.org",
-        "https://www.nmroads.com", "https://www.idrivearkansas.com", "https://www.algotraffic.com", "https://smartway.tn.gov", "https://chart.maryland.gov",
-        "https://511.alabama.gov", "https://www.511ms.org", "https://www.travelmidwest.com", "https://511.ohio.gov"]
-DISCU = ["https://traveler.modot.org/map/", "https://www.gettingaroundillinois.com/WinterRoadConditions/index.html", "https://mdotjboss.state.mi.us/MiDrive/map",
-         "https://www.ohgo.com", "https://goky.ky.gov", "https://smartway.tn.gov", "https://www.drivetexas.org", "https://wsdot.com/travel/real-time/map/",
-         "https://www.tripcheck.com", "https://www.wyoroad.info", "https://map.wyoroad.info", "https://www.dot.nd.gov/travel-info-v2/", "https://travel.dot.nd.gov",
-         "https://www.511mt.net", "https://www.mdt.mt.gov/travinfo/", "https://www.511nj.org", "https://chart.maryland.gov", "https://deldot.gov/map/",
-         "https://www.okroads.org", "https://www.nmroads.com", "https://www.idrivearkansas.com", "https://www.mdottraffic.com", "https://www.algotraffic.com",
-         "https://511sc.org", "https://www.511virginia.org", "https://511.vdot.virginia.gov", "https://wv511.org", "https://www.511.ri.gov", "https://www.hidot.hawaii.gov",
-         "https://hb.511.nh.gov", "https://www.511ny.org", "https://maps.cotrip.org", "https://www.cotrip.org", "https://quickmap.dot.ca.gov", "https://www.mass511.com"]
-RAWU = ["https://correo1.conagua.gob.mx/feedsmn/feedalert.aspx", "https://smn.conagua.gob.mx/tools/GUI/webservices/?method=1",
-        "https://smn.conagua.gob.mx/es/pronosticos/avisos/aviso-de-tormenta-invernal", "https://api.rainviewer.com/public/weather-maps.json",
-        "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/5/7/12.png", "https://mapservices.weather.noaa.gov/eventdriven/rest/services/radar/radar_base_reflectivity/MapServer?f=json",
-        "https://opengeo.ncep.noaa.gov/geoserver/conus/conus_bref_qcd/ows?service=WMS&request=GetCapabilities",
-        "https://api.weather.gov/alerts/active?area=AK&limit=1", "https://www.gob.mx/capufe", "https://www.gob.mx/guardianacional",
-        "https://app.sct.gob.mx/sibuac_internet/ControllerUI?action=cmdSolRutas", "https://datos.gob.mx/busca/api/3/action/package_search?q=carreteras%20cierres&rows=5",
-        "https://smn.conagua.gob.mx/es/radares-meteorologicos", "https://geo.weather.gc.ca/geomet?service=WMS&version=1.3.0&request=GetCapabilities&layer=RADAR_1KM_RSNO"]
 
-jobs = [(crc, h) for h in CRCH] + [(ibi, h) for h in IBIH] + [(disc, u) for u in DISCU] + [(raw, u) for u in RAWU]
+def grep(u, pat=r"""["'`]((?:https?:)?//[^"'`\s]{4,160}|/[a-zA-Z0-9_\-/.]{3,120}(?:\.json|\.geojson|/api/[^"'`\s]*|graphql)[^"'`\s]{0,60})["'`]"""):
+    s, ct, b = get(u)
+    hits = sorted(set(x for x in re.findall(pat, b) if re.search(r"api|json|graphql|feed|event|incident|condition|camera|arcgis", x, re.I)))[:40]
+    return f"GREP {u} {s} {len(b)}b\n   " + "\n   ".join(hits)
+IT = [f"https://{c}.cdn.iteris-atis.com/geojson/icons/metadata/icons.{k}.geojson" for c in "mt sc nd va ky nm ok tx wy mn sd oh mi ne co ar ms al tn wv md de nj ri hi il mo wa or".split() for k in ("incident",)]
+IT += ["https://mt.cdn.iteris-atis.com/geojson/icons/metadata/icons.cameras.geojson", "https://mt.cdn.iteris-atis.com/geojson/icons/metadata/icons.road_conditions.geojson",
+       "https://sc.cdn.iteris-atis.com/geojson/icons/metadata/icons.construction.geojson"]
+G = ["https://511.cotrip.org/configs/main.json?v=1.10.1", "https://demo.511ny.org/configs/main.json?v=1.10.1", "https://maps.cotrip.org/assets/index-UEDIr1Zt.js",
+     "https://www.511ny.org/assets/index-DLAl1zyn.js", "https://511mn.org", "https://sd511.org", "https://map.wyoroad.info/assets/index-ByuPx7ti.js",
+     "https://travel.dot.nd.gov/assets/index-D2HreJon.js", "https://www.algotraffic.com/assets/index-CRs25q2z.js", "https://www.511mt.net",
+     "https://wv511.org/js/webmap.min.js?fingerprint=20261111145301", "https://mdotjboss.state.mi.us/MiDrive/js/incidents.js", "https://www.mdottraffic.com",
+     "https://smartway.tn.gov/main-JBN2LRGZ.js", "https://www.511nj.org/main-MY35ZM6I.js", "https://www.511virginia.org/main-XSKF5FD7.js", "https://www.nmroads.com",
+     "https://www.wyoroad.info", "https://layers.idrivearkansas.com/staticapi.js?v=", "https://goky.ky.gov/index.js", "https://quickmap.dot.ca.gov/assets/index-Bq9gWGmf.js",
+     "https://www.mass511.com/main-57614721e8f14fc27415.js", "https://www.tripcheck.com/Scripts/map/roadconditions.min.js?639287107480000000",
+     "https://wsdot.com/Travel/Real-time/Map/assets/index-TypjXLqU.js", "https://www.okroads.org", "https://traveler.modot.org/map/", "https://511.ohgo.com", "https://www.ohgo.com/api",
+     "https://smn.conagua.gob.mx/es/", "https://smn.conagua.gob.mx/tools/GUI/webservices/?method=3"]
+R = ["https://chartexp1.sha.maryland.gov/CHARTExportClientService/getWebMessagesDataJSON.do", "https://tmc.deldot.gov/json/advisory.json?id=4yte",
+     "https://smn.conagua.gob.mx/tools/GUI/webservices/?method=3", "https://smn.conagua.gob.mx/tools/RESOURCES/estacion/EMAS.json",
+     "https://smn.conagua.gob.mx/tools/PHP/avisos/avisos.php", "https://api.rainviewer.com/public/weather-maps.json"]
+jobs = [(raw, u) for u in IT + R] + [(grep, u) for u in G]
 with ThreadPoolExecutor(12) as ex:
     for r in ex.map(lambda j: j[0](j[1]), jobs):
         print(r, flush=True)
