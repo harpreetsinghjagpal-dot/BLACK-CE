@@ -60,10 +60,8 @@ def ctx(a):
 def head(u):
     s, ct, b = get(u)
     return f"HEAD {u} {s} {len(b)}b :: {b[:1500]!r}"
-C = [("https://www.511mt.net/atis-static.iteriscdn.com/WebApps/MT/SafeTravel4/v1.0/js/map-bootstrap.js", r"data_link\s*\+|base_cdn_url\s*\+|base_cdn_url\s*="),
-     ("https://511.cotrip.org/configs/main.json?v=1.10.1", r"carsprogram\.org/events")]
-H = ["https://api-511x-co.carsprogram.org/events", "https://api-511x-mn.carsprogram.org/events", "https://api-511x-nysdot.carsprogram.org/events",
-     "https://api-511x-mn.carsprogram.org/rwis", "https://api-511x-co.carsprogram.org/cameras"]
+C = [("https://www.511ny.org/assets/index-DLAl1zyn.js", r"\.collection\b[^;]{0,40}concat|concat\([a-zA-Z.]*collection|\$\{[a-zA-Z.]*collection\}")]
+H = ["https://api-511x-co.carsprogram.org/events/events", "https://api-511x-mn.carsprogram.org/events/events?lang=en", "https://api-511x-co.carsprogram.org/events/weather"]
 jobs = [(ctx, a) for a in C] + [(head, u) for u in H]
 with ThreadPoolExecutor(12) as ex:
     for r in ex.map(lambda j: j[0](j[1]), jobs):
