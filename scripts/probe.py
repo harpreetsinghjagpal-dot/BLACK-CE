@@ -29,4 +29,6 @@ for st in ("sd", "mt", "sc"):
             print("img fail", st, c[0], e)
     print(f"CAMS {st} n={len(cams)} imgok={ok}/3")
     out[st.upper()] = cams
-print("CAMJSON " + json.dumps(out, separators=(",", ":"), ensure_ascii=False))
+for st, cams in out.items():
+    for c in cams:
+        print("CAM " + json.dumps([st] + c, separators=(",", ":")))
