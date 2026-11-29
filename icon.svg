@@ -1,1 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#12161b"/><path d="M96 420 L216 92 h80 L416 420z" fill="#2b333e"/><path d="M248 120h16v50h-16zM246 210h20v70h-20zM244 320h24v90h-24z" fill="#ffd84a"/><g fill="#9fd8ff"><circle cx="160" cy="360" r="34"/><circle cx="352" cy="300" r="26"/><circle cx="330" cy="400" r="18"/></g><path d="M256 40l14 30 32 4-24 22 6 32-28-16-28 16 6-32-24-22 32-4z" fill="#9fd8ff"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 200 200" role="img" aria-label="Rimewatch icon"><defs>
+<linearGradient id="fbg" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#16467A"/><stop offset="1" stop-color="#061629"/></linearGradient>
+<linearGradient id="fice" gradientUnits="userSpaceOnUse" x1="30" y1="30" x2="170" y2="170"><stop offset="0" stop-color="#E9F8FF"/><stop offset="1" stop-color="#6CC4F5"/></linearGradient>
+<radialGradient id="firis" cx="0.42" cy="0.38" r="0.7"><stop offset="0" stop-color="#D4F2FF"/><stop offset="0.55" stop-color="#7CCBF5"/><stop offset="1" stop-color="#2F86CC"/></radialGradient>
+</defs>
+<rect width="200" height="200" rx="44" fill="url(#fbg)"/>
+<path d="M36 33L37.96 38.04L43 40L37.96 41.96L36 47L34.04 41.96L29 40L34.04 38.04Z" fill="#DFF4FF" opacity="0.55"/><path d="M164 43L165.4 46.6L169 48L165.4 49.4L164 53L162.6 49.4L159 48L162.6 46.6Z" fill="#DFF4FF" opacity="0.45"/><path d="M158 154L159.68 158.32L164 160L159.68 161.68L158 166L156.32 161.68L152 160L156.32 158.32Z" fill="#DFF4FF" opacity="0.4"/><path d="M44 152L45.12 154.88L48 156L45.12 157.12L44 160L42.88 157.12L40 156L42.88 154.88Z" fill="#DFF4FF" opacity="0.35"/>
+<g transform="translate(100 100) scale(0.92) translate(-100 -100)">
+  <g opacity="0.95"><path d="M67.3 75.9L55.4 65.2" stroke="url(#fice)" stroke-width="5.5" stroke-linecap="round"/><path d="M82.1 62.7L75.6 48.1" stroke="url(#fice)" stroke-width="5.5" stroke-linecap="round"/><path d="M100.0 58.0L100.0 42.0" stroke="url(#fice)" stroke-width="5.5" stroke-linecap="round"/><path d="M117.9 62.7L124.4 48.1" stroke="url(#fice)" stroke-width="5.5" stroke-linecap="round"/><path d="M132.7 75.9L144.6 65.2" stroke="url(#fice)" stroke-width="5.5" stroke-linecap="round"/></g>
+  <path d="M24 102 Q100 30 176 102 Q100 172 24 102Z" fill="#0C2C50"/>
+  <path d="M24 102 Q100 30 176 102 Q100 172 24 102Z" fill="none" stroke="url(#fice)" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M40 100 Q100 50 160 100" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="100" cy="102" r="35" fill="url(#firis)"/>
+  <circle cx="100" cy="102" r="35" fill="none" stroke="#1D6FB0" stroke-width="3"/>
+  <circle cx="100" cy="102" r="28.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.4" stroke-width="1.5" stroke-dasharray="2 4"/>
+  <circle cx="100" cy="102" r="23" fill="#06182E"/>
+  <g transform="translate(100 102)"><path id="farm" d="M0 0V-18M0 -9.9l-4.7 -4.7M0 -9.9l4.7 -4.7M0 -14.8l-2.5 -2.5M0 -14.8l2.5 -2.5" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/><use href="#farm" transform="rotate(60)"/><use href="#farm" transform="rotate(120)"/><use href="#farm" transform="rotate(180)"/><use href="#farm" transform="rotate(240)"/><use href="#farm" transform="rotate(300)"/><path d="M0 -4L3.5 -2V2L0 4L-3.5 2V-2Z" fill="#9FD8FF"/></g>
+  <circle cx="80" cy="85" r="5.5" fill="#FFFFFF" opacity="0.95"/>
+  <circle cx="121" cy="118" r="2.5" fill="#FFFFFF" opacity="0.7"/>
+</g></svg>
