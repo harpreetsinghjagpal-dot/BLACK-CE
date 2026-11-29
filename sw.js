@@ -1,5 +1,5 @@
 // Canadian Road service worker: the app opens with no internet, showing the last saved data.
-const CACHE = 'cr-v3';
+const CACHE = 'cr-v4';
 const SHELL = ['./', './index.html', './leaflet.js', './leaflet.css', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png',
   './images/layers.png', './images/layers-2x.png', './images/marker-icon.png', './images/marker-icon-2x.png', './images/marker-shadow.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
