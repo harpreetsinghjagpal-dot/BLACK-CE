@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Background road alerts through ntfy.sh (works while the Canadian Road app is closed).
+"""Background road alerts through ntfy.sh (works while the Rimewatch app is closed).
 
 Every run (GitHub Actions, every 15 min):
   1. computes black-ice risk for each Canadian highway the same way the app does
@@ -8,7 +8,7 @@ Every run (GitHub Actions, every 15 min):
      freezing-rain warnings (ec.json),
   3. posts a phone notification to that highway's ntfy topic when it newly becomes
      "very high" (now or within 6 hours) or newly closed.
-People subscribe to a highway's topic in the free ntfy app (button inside Canadian Road).
+People subscribe to a highway's topic in the free ntfy app (button inside Rimewatch).
 State is kept in alert_state.json so the same alert is not sent again within 3 hours.
 Standard library only.
 """
